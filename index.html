@@ -349,6 +349,10 @@ const App = {
   },
 
   async init(){
+    // default account: created automatically if it doesn't exist yet (never overwrites existing progress)
+    if(!(await getAccount('ken'))){
+      await saveAccount('ken', freshAccountData('ken', '1234'));
+    }
     const session = await getSession();
     if(session && session.username){
       const acc = await getAccount(session.username);
