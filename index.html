@@ -276,12 +276,12 @@ const DEF_BOXES = [
 ];
 
 const DEF_TIERS = {
- common:{label:'Common',color:'#9CA3AF',name:'ราชันหมึกดำ',emoji:'👹',hp:100,atkMin:6,atkMax:11,coins:30,xp:30,w:50},
- rare:{label:'Rare',color:'#5EA6FF',name:'อสูรเงาม่วง',emoji:'👺',hp:250,atkMin:10,atkMax:18,coins:60,xp:60,w:25},
- legendary:{label:'Legendary',color:'#FFC145',name:'มังกรเพลิงทอง',emoji:'🐲',hp:600,atkMin:16,atkMax:28,coins:120,xp:120,w:12},
- mythic:{label:'Mythic',color:'#B072FF',name:'จอมมารแห่งหมอก',emoji:'😈',hp:1500,atkMin:26,atkMax:42,coins:250,xp:250,w:7},
- exotic:{label:'Exotic',color:'#FF6B6A',name:'เทพแห่งความว่างเปล่า',emoji:'👁️',hp:4000,atkMin:40,atkMax:65,coins:600,xp:600,w:4},
- secret:{label:'Secret',color:'#4FD8C4',name:'???',emoji:'🌀',hp:10000,atkMin:60,atkMax:100,coins:1500,xp:1500,w:2},
+ common:{label:'Common',color:'#9CA3AF',name:'ราชันหมึกดำ',emoji:'👹',hp:60,atkMin:4,atkMax:8,coins:30,xp:30,w:50},
+ rare:{label:'Rare',color:'#5EA6FF',name:'อสูรเงาม่วง',emoji:'👺',hp:200,atkMin:8,atkMax:14,coins:60,xp:60,w:25},
+ legendary:{label:'Legendary',color:'#FFC145',name:'มังกรเพลิงทอง',emoji:'🐲',hp:600,atkMin:12,atkMax:20,coins:120,xp:120,w:12},
+ mythic:{label:'Mythic',color:'#B072FF',name:'จอมมารแห่งหมอก',emoji:'😈',hp:1400,atkMin:16,atkMax:28,coins:250,xp:250,w:7},
+ exotic:{label:'Exotic',color:'#FF6B6A',name:'เทพแห่งความว่างเปล่า',emoji:'👁️',hp:2500,atkMin:20,atkMax:34,coins:500,xp:500,w:4},
+ secret:{label:'Secret',color:'#4FD8C4',name:'???',emoji:'🌀',hp:4000,atkMin:25,atkMax:45,coins:1000,xp:1000,w:2},
 };
 const CFG = {eggs:DEF_EGGS, fruits:DEF_FRUITS, boxes:DEF_BOXES, tiers:DEF_TIERS, respawn:5};
 async function gGet(k){ try{ const r=await window.storage.get(k,true); return r?JSON.parse(r.value):null; }catch(e){ return null; } }
@@ -362,7 +362,7 @@ const App = {
   },
 
   async init(){
-    const _c=await gGet('config'); if(_c) Object.assign(CFG,_c);
+    const _c=await gGet('config'); if(_c){ if(_c.tv!==2) delete _c.tiers; Object.assign(CFG,_c); } CFG.tv=2;
     this.state.boss=(await gGet('bossState'))||{tier:'common',at:0,next:null};
     // default account: created automatically if it doesn't exist yet (never overwrites existing progress)
     if(!(await getAccount('ken'))){
@@ -564,7 +564,7 @@ const App = {
   /* ---------------- boss battle ---------------- */
   startBattle(){
     const bi=bossInfo(); if(Date.now()<bi.at) return;
-    const pet=this.activePet(), pm=30+pet.def*3;
+    const pet=this.activePet(), pm=50+pet.def*3+pet.level*6;
     this.state.battle={t:bi,bossHp:bi.hp,bossMax:bi.hp,playerHp:pm,playerMax:pm,defending:false,over:false,log:['บอส '+bi.name+' ('+bi.label+') ปรากฏตัว!']};
     render();
   },
@@ -584,9 +584,10 @@ const App = {
       this.state.boss={tier:nk,at:Date.now()+CFG.respawn*60000,next:null};
       await gSet('bossState',this.state.boss); await this.save(); render(); return;
     }
-    let bd=rand(b.t.atkMin,b.t.atkMax); bd=Math.max(1,bd-Math.floor(pet.def/3));
+    let bd=rand(b.t.atkMin,b.t.atkMax); bd=Math.max(1,Math.round(bd*50/(50+pet.def)));
+    if(Math.random()<Math.min(0.4,pet.spd/(pet.spd+150))){ bd=0; }
     if(b.defending) bd=Math.ceil(bd/2);
-    b.playerHp=Math.max(0,b.playerHp-bd); b.log.push(`${b.t.name} โจมตีกลับ! คุณโดน ${bd}`); b.defending=false;
+    b.playerHp=Math.max(0,b.playerHp-bd); b.log.push(bd?`${b.t.name} โจมตีกลับ! คุณโดน ${bd}`:`${pet.name} หลบการโจมตีได้!`); b.defending=false;
     if(b.playerHp<=0){ b.over=true; b.log.push('คุณพ่ายแพ้... ลองใหม่อีกครั้งนะ'); }
     render();
   },
