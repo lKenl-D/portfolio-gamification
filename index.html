@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DTEP Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14102A;
+    --panel:#1E1840;
+    --panel-light:#2A2359;
+    --panel-lighter:#352C6E;
+    --gold:#FFC145;
+    --mint:#4FD8C4;
+    --coral:#FF6B6A;
+    --violet:#A78BFA;
+    --pink:#FF8FB1;
+    --text:#F4F1FF;
+    --text-dim:#B9B2DE;
+    --line: rgba(244,241,255,0.1);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Baloo 2',cursive;
+    margin:0;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;}
+  input{font-family:inherit;}
+  #root{min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ---------- generic pieces ---------- */
+  .center-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;
+  }
+  .card{
+    background:var(--panel);
+    border-radius:20px;
+    padding:28px;
+    border:1px solid var(--line);
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:scale(0.96);}
+  .btn-primary{background:var(--gold);color:#2A1B00;}
+  .btn-primary:hover{box-shadow:0 6px 18px rgba(255,193,69,0.35);}
+  .btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:var(--text-dim);}
+  .btn-danger{background:var(--coral);color:#3A0A08;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+  input[type=text], input[type=password]{
+    width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);
+    padding:12px 14px;border-radius:12px;font-size:15px;margin-top:6px;
+  }
+  input[type=text]:focus, input[type=password]:focus{outline:2px solid var(--gold);outline-offset:1px;}
+  label.field{display:block;font-size:13px;color:var(--text-dim);margin-top:14px;}
+  .pill{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
+  .coin{color:var(--gold);font-weight:700;}
+  .error-text{color:var(--coral);font-size:13px;margin-top:10px;min-height:16px;}
+
+  .auth-tabs{display:flex;gap:8px;background:var(--ink);padding:5px;border-radius:999px;margin-bottom:6px;}
+  .auth-tabs button{flex:1;padding:9px;border-radius:999px;background:transparent;color:var(--text-dim);font-weight:700;font-size:13px;}
+  .auth-tabs button.active{background:var(--panel-lighter);color:var(--text);}
+
+  /* stat bar - chunky segmented style */
+  .statbar-track{
+    height:14px;background:var(--ink);border-radius:8px;overflow:hidden;
+    border:1px solid var(--line);position:relative;
+  }
+  .statbar-fill{height:100%;border-radius:8px;transition:width .4s ease;}
+  .statbar-row{margin-top:10px;}
+  .statbar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:4px;}
+
+  /* creature avatar */
+  .creature{
+    width:96px;height:96px;border-radius:50%;position:relative;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .creature.lg{width:160px;height:160px;}
+  .creature::before, .creature::after{
+    content:"";position:absolute;top:-14px;width:22px;height:34px;
+    background:inherit;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  }
+  .creature::before{left:14px;transform:rotate(-20deg);}
+  .creature::after{right:14px;transform:rotate(20deg);}
+  .creature .face{display:flex;gap:14px;position:relative;z-index:2;}
+  .creature .eye{width:10px;height:10px;background:#1B1530;border-radius:50%;}
+  .creature.lg .eye{width:16px;height:16px;}
+
+  /* ---------- login / onboarding ---------- */
+  .brand-badge{
+    width:84px;height:84px;border-radius:50%;background:var(--panel-light);
+    display:flex;align-items:center;justify-content:center;font-size:34px;
+    margin:0 auto 18px;border:2px solid var(--gold);
+  }
+
+  /* ---------- top nav ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);
+    flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:10;
+  }
+  .topbar .brand{display:flex;align-items:center;gap:10px;}
+  .topbar .logo{width:40px;height:40px;border-radius:50%;background:var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .navlinks{display:flex;gap:6px;flex-wrap:wrap;}
+  .navlinks button{
+    background:transparent;color:var(--text-dim);padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;
+  }
+  .navlinks button.active{background:var(--panel-lighter);color:var(--text);}
+  .navlinks button:hover{color:var(--text);}
+  .stats-chip{display:flex;align-items:center;gap:14px;background:var(--panel-light);
+    padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;}
+
+  main{flex:1;padding:28px 24px 60px;max-width:1080px;margin:0 auto;width:100%;}
+  .section-title{font-size:26px;margin-bottom:4px;}
+  .section-sub{color:var(--text-dim);font-size:14px;margin-bottom:22px;}
+
+  .grid{display:grid;gap:18px;}
+  .grid-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}
+  .grid-3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
+  .grid-4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+
+  /* faction pick */
+  .faction-tile{
+    padding:26px 20px;border-radius:18px;background:var(--panel);
+    border-top:5px solid var(--accent, var(--violet));
+    text-align:center;transition:transform .15s ease;
+  }
+  .faction-tile:hover{transform:translateY(-4px);}
+  .faction-tile .emoji{font-size:40px;margin-bottom:10px;display:block;}
+
+  /* quest card */
+  .quest-card{
+    background:var(--panel);border-radius:16px;padding:20px;
+    border-left:5px solid var(--accent,var(--violet));
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .quest-card.done{opacity:.55;}
+  .quest-title{font-family:'Baloo 2';font-size:18px;}
+  .quest-desc{color:var(--text-dim);font-size:14px;line-height:1.5;}
+  .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .file-row input[type=file]{color:var(--text-dim);font-size:13px;max-width:180px;}
+
+  /* shop item */
+  .shop-item{
+    background:var(--panel);border-radius:16px;padding:18px;text-align:center;
+    border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .shop-emoji{font-size:38px;}
+  .shop-name{font-weight:700;font-size:14px;}
+  .shop-rate{font-size:11px;color:var(--text-dim);}
+
+  /* profile */
+  .profile-head{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:26px;}
+  .collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:14px;}
+  .collection-item{text-align:center;font-size:11px;color:var(--text-dim);}
+  .collection-item .creature{margin:0 auto 6px;width:70px;height:70px;}
+
+  /* boss battle */
+  .boss-stage{background:var(--panel);border-radius:20px;padding:30px;text-align:center;}
+  .boss-log{
+    background:var(--ink);border-radius:12px;padding:14px 16px;margin-top:18px;
+    max-height:120px;overflow-y:auto;text-align:left;font-size:13px;color:var(--text-dim);
+  }
+  .boss-actions{display:flex;gap:12px;justify-content:center;margin-top:22px;flex-wrap:wrap;}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(10,8,24,0.7);display:flex;align-items:center;
+    justify-content:center;z-index:50;padding:20px;
+  }
+  .modal{background:var(--panel);border-radius:20px;padding:32px;max-width:360px;text-align:center;
+    border:1px solid var(--line);}
+
+  .empty-note{color:var(--text-dim);font-size:14px;padding:30px;text-align:center;background:var(--panel);border-radius:16px;}
+
+  @media (max-width:640px){
+    .topbar{padding:12px 14px;}
+    main{padding:20px 14px 50px;}
+    .navlinks button{padding:8px 12px;font-size:13px;}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* Fallback storage for hosting outside Claude (e.g. GitHub Pages): uses the browser's localStorage.
+   Accounts are saved per browser/device only. */
+if (!window.storage) {
+  window.storage = {
+    async get(k){ const v = localStorage.getItem('dtep:'+k); if(v===null) throw new Error('not found'); return {key:k, value:v}; },
+    async set(k,v){ localStorage.setItem('dtep:'+k, v); return {key:k, value:v}; },
+    async delete(k){ localStorage.removeItem('dtep:'+k); return {key:k, deleted:true}; },
+    async list(p){ return {keys:Object.keys(localStorage).filter(x=>x.startsWith('dtep:'+(p||''))).map(x=>x.slice(5))}; }
+  };
+}
+</script>
+<script>
+/* ============================================================
+   DTEP PORTFOLIO — game-style skill/quest prototype
+   Accounts are stored in SHARED storage keyed by username, so the
+   same username+password can log in from any device. Session
+   (which username is currently logged in on this device) is kept
+   in personal storage so returning visitors don't retype it.
+   ============================================================ */
+
+const FACTIONS = {
+  game:    {label:'สายเกม',            emoji:'🎮', color:'var(--violet)'},
+  art:     {label:'กราฟิก/โมเดล',      emoji:'🎨', color:'var(--pink)'},
+  robot:   {label:'หุ่นยนต์',           emoji:'🤖', color:'var(--mint)'},
+  compsci: {label:'วิทย์คอมพิวเตอร์',   emoji:'💻', color:'var(--gold)'},
+};
+
+const RARITY = {
+  common:    {label:'Common',    color:'#9CA3AF', statRange:[3,5]},
+  rare:      {label:'Rare',      color:'#5EA6FF', statRange:[6,9]},
+  epic:      {label:'Epic',      color:'#B072FF', statRange:[10,14]},
+  legendary: {label:'Legendary', color:'#FFC145', statRange:[15,20]},
+};
+
+const PET_NAMES = ['หนอมแหนม','บอสน้อย','จิ๊บซี่','โมจิ','ทาโร่','คิวตี้','นิงหน่อย','ป๊อปคอร์น','มะม่วง','เต้าหู้'];
+
+const QUESTS = {
+  game: [
+    {id:'g1', title:'ออกแบบตัวละครเกม', desc:'ร่างตัวละครหลักของเกมสมมติ 1 ตัว พร้อมคุณสมบัติสั้นๆ ถ่ายรูปหรือแนบไฟล์ส่งได้เลย', reward:{coins:15, xp:15}},
+    {id:'g2', title:'เขียนกติกาเกม', desc:'ออกแบบกติกาเกมกระดานหรือเกมมือถือง่ายๆ 1 เกม ความยาวไม่เกิน 1 หน้ากระดาษ', reward:{coins:20, xp:20}},
+    {id:'g3', title:'ร่าง Level Design ด่านแรก', desc:'วาดแผนผังด่านแรกของเกม ระบุจุดเริ่ม จุดจบ และอุปสรรคในด่าน', reward:{coins:25, xp:25}},
+  ],
+  art: [
+    {id:'a1', title:'ปั้นโมเดล 3D เบื้องต้น', desc:'สร้างโมเดล 3 มิติทรงเรขาคณิตพื้นฐาน (เช่น กล่อง+ทรงกลม) ต่อกันเป็นวัตถุชิ้นเดียว', reward:{coins:15, xp:15}},
+    {id:'a2', title:'วาด Storyboard', desc:'ร่าง storyboard สั้นๆ 4 ช่อง เล่าเรื่องอะไรก็ได้', reward:{coins:20, xp:20}},
+    {id:'a3', title:'ทำ Texture ผิววัสดุ', desc:'ออกแบบลายพื้นผิว (texture) 1 แบบ สำหรับใช้กับโมเดล 3D', reward:{coins:25, xp:25}},
+  ],
+  robot: [
+    {id:'r1', title:'วาดวงจรไฟฟ้าเบื้องต้น', desc:'ร่างวงจรไฟฟ้าง่ายๆ ที่มี LED และสวิตช์ 1 วงจร', reward:{coins:15, xp:15}},
+    {id:'r2', title:'ออกแบบ Logic เซนเซอร์', desc:'เขียนแผนผัง logic การทำงานของเซนเซอร์ตรวจจับสิ่งกีดขวาง', reward:{coins:20, xp:20}},
+    {id:'r3', title:'บันทึกผลการประกอบหุ่นยนต์', desc:'ถ่ายรูปหรือสรุปขั้นตอนการประกอบชิ้นส่วนหุ่นยนต์ที่ทำ', reward:{coins:25, xp:25}},
+  ],
+  compsci: [
+    {id:'c1', title:'เขียน Flowchart', desc:'วาด flowchart ของโปรแกรมง่ายๆ เช่น เช็คเลขคู่/เลขคี่', reward:{coins:15, xp:15}},
+    {id:'c2', title:'เขียนโค้ดฟังก์ชันแรก', desc:'เขียนโค้ดสั้นๆ ภาษาอะไรก็ได้ 1 ฟังก์ชัน แนบสกรีนช็อต', reward:{coins:20, xp:20}},
+    {id:'c3', title:'อธิบายอัลกอริทึม', desc:'สรุปวิธีการทำงานของอัลกอริทึมที่สนใจ 1 อย่าง เป็นข้อความหรือภาพ', reward:{coins:25, xp:25}},
+  ],
+};
+
+const SHOP_EGGS = [
+  {id:'eggCommon',    name:'ไข่ Common',    emoji:'🥚', price:5,  rates:{common:70,rare:25,epic:4,legendary:1}},
+  {id:'eggRare',      name:'ไข่ Rare',      emoji:'🥚', price:10, rates:{common:30,rare:50,epic:15,legendary:5}},
+  {id:'eggEpic',      name:'ไข่ Epic',      emoji:'🥚', price:20, rates:{common:10,rare:30,epic:45,legendary:15}},
+  {id:'eggLegendary', name:'ไข่ Legendary', emoji:'🥚', price:30, rates:{common:5,rare:15,epic:40,legendary:40}},
+];
+const SHOP_FRUITS = [
+  {id:'tomato', name:'มะเขือเทศพลัง', emoji:'🍅', price:3, stat:'atk'},
+  {id:'banana', name:'กล้วยไหว',      emoji:'🍌', price:2, stat:'spd'},
+  {id:'apple',  name:'แอปเปิ้ลทอง',   emoji:'🍎', price:3, stat:'def'},
+];
+const SHOP_BOXES = [
+  {id:'starterPack', name:'แพ็คเริ่มต้น', emoji:'📦', price:5,  desc:'ไข่ Common 1 ใบ + ผลไม้สุ่ม 1 ชิ้น'},
+  {id:'rainbowBox',  name:'กล่องรุ้งใจโดม', emoji:'🌈', price:5, desc:'สุ่มไข่ Common หรือ Rare 1 ใบ'},
+  {id:'mysteryBox',  name:'กล่องสุ่มผ้าโบว์', emoji:'🎁', price:5, desc:'ผลไม้สุ่ม 3 ชิ้น'},
+  {id:'hardcorePack',name:'แพ็คสุดโหด',   emoji:'🔥', price:50, desc:'ไข่ Epic 1 + ไข่ Legendary 1'},
+];
+
+const BOSS = {name:'ราชันหมึกดำ', maxHp:100, atk:[6,11]};
+
+/* ---------------- storage helpers ---------------- */
+// storage keys can't contain spaces, slashes, or quotes — encode the username to be safe
+function accountKey(username){ return 'account_'+encodeURIComponent(username).replace(/[!'()*]/g, c => '%'+c.charCodeAt(0).toString(16)); }
+
+// account data (profile/pets/inventory/quests + password) — SHARED so any device can log into it
+async function getAccount(username){
+  try{ const r = await window.storage.get(accountKey(username), true); return r ? JSON.parse(r.value) : null; }
+  catch(e){ return null; }
+}
+async function saveAccount(username, data){
+  try{ await window.storage.set(accountKey(username), JSON.stringify(data), true); return true; }
+  catch(e){ console.error('save account error', e); return false; }
+}
+async function deleteAccount(username){
+  try{ await window.storage.delete(accountKey(username), true); } catch(e){}
+}
+// session (which username is logged in on THIS device) — personal, not shared
+async function getSession(){
+  try{ const r = await window.storage.get('session', false); return r ? JSON.parse(r.value) : null; }
+  catch(e){ return null; }
+}
+async function saveSession(username){
+  try{ await window.storage.set('session', JSON.stringify({username}), false); } catch(e){}
+}
+async function clearSession(){
+  try{ await window.storage.delete('session', false); } catch(e){}
+}
+
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function uid(){ return 'p'+Date.now()+Math.floor(Math.random()*1000); }
+
+function weightedRarity(rates){
+  const roll = Math.random()*100;
+  let acc=0;
+  for(const [rarity,pct] of Object.entries(rates)){
+    acc+=pct;
+    if(roll<=acc) return rarity;
+  }
+  return 'common';
+}
+
+function makePet(rarity){
+  const [lo,hi] = RARITY[rarity].statRange;
+  return {
+    id:uid(), name:pick(PET_NAMES), rarity,
+    atk:rand(lo,hi), def:rand(lo,hi), spd:rand(lo,hi),
+    level:1, xp:0,
+  };
+}
+
+function freshAccountData(username, password){
+  return {
+    password,
+    profile:{username, faction:null, coins:20, xp:0, level:1, bossKills:0, activePetId:null},
+    pets:[], inventory:{eggs:{}, fruits:{}, boxes:{}}, questsDone:{},
+  };
+}
+
+/* ---------------- app state ---------------- */
+const App = {
+  state:{
+    view:'loading',
+    username:null,
+    data:null, // {password, profile, pets, inventory, questsDone}
+    battle:null,
+    modal:null,
+    authMode:'login', authError:null, authBusy:false,
+    _tmpFiles:{},
+  },
+
+  async init(){
+    const session = await getSession();
+    if(session && session.username){
+      const acc = await getAccount(session.username);
+      if(acc){
+        this.state.username = session.username;
+        this.state.data = acc;
+        this.state.view = acc.profile.faction ? 'menu' : 'faction';
+        render(); return;
+      }
+    }
+    this.state.view='login';
+    render();
+  },
+
+  async save(){
+    if(!this.state.username || !this.state.data) return;
+    const ok = await saveAccount(this.state.username, this.state.data);
+    if(!ok){
+      this.state.modal={type:'info', text:'บันทึกข้อมูลไม่สำเร็จ (เชื่อมต่อมีปัญหาชั่วคราว) ลองทำรายการนี้อีกครั้งนะ'};
+      render();
+    }
+  },
+
+  setAuthMode(mode){ this.state.authMode=mode; this.state.authError=null; render(); },
+
+  async signup(username, password, confirm){
+    username = (username||'').trim();
+    if(!username || !password){ this.state.authError='กรอกชื่อผู้ใช้และรหัสผ่านให้ครบ'; render(); return; }
+    if(password.length<4){ this.state.authError='รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร'; render(); return; }
+    if(password!==confirm){ this.state.authError='รหัสผ่านทั้งสองช่องไม่ตรงกัน'; render(); return; }
+    this.state.authBusy=true; render();
+    const existing = await getAccount(username);
+    if(existing){ this.state.authBusy=false; this.state.authError='มีชื่อผู้ใช้นี้แล้ว ลองชื่ออื่นหรือเข้าสู่ระบบแทน'; render(); return; }
+    const data = freshAccountData(username, password);
+    await saveAccount(username, data);
+    await saveSession(username);
+    this.state.username=username; this.state.data=data; this.state.authBusy=false;
+    this.state.view='faction';
+    render();
+  },
+
+  async login(username, password){
+    username = (username||'').trim();
+    if(!username || !password){ this.state.authError='กรอกชื่อผู้ใช้และรหัสผ่านให้ครบ'; render(); return; }
+    this.state.authBusy=true; render();
+    const acc = await getAccount(username);
+    if(!acc || acc.password!==password){
+      this.state.authBusy=false;
+      this.state.authError='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+      render(); return;
+    }
+    await saveSession(username);
+    this.state.username=username; this.state.data=acc; this.state.authBusy=false;
+    this.state.view = acc.profile.faction ? 'menu' : 'faction';
+    render();
+  },
+
+  async logout(){
+    await clearSession();
+    this.state.username=null; this.state.data=null;
+    this.state.view='login'; this.state.authMode='login'; this.state.authError=null;
+    render();
+  },
+
+  goto(view){ this.state.view=view; this.state.modal=null; render(); },
+
+  activePet(){ return this.state.data.pets.find(p=>p.id===this.state.data.profile.activePetId) || this.state.data.pets[0]; },
+
+  async chooseFaction(fac){
+    this.state.data.profile.faction = fac;
+    const starter = makePet('common');
+    this.state.data.pets = [starter];
+    this.state.data.profile.activePetId = starter.id;
+    await this.save();
+    this.state.view='menu';
+    render();
+  },
+
+  async chooseFactionOnly(fac){
+    this.state.data.profile.faction = fac;
+    await this.save();
+    render();
+  },
+
+  async setActivePet(id){
+    this.state.data.profile.activePetId=id;
+    await this.save();
+    render();
+  },
+
+  async renamePet(id, name){
+    if(!name || !name.trim()) return;
+    const pet = this.state.data.pets.find(p=>p.id===id);
+    if(pet){ pet.name=name.trim(); await this.save(); render(); }
+  },
+
+  handleFile(qid, evt){
+    const f = evt.target.files[0];
+    this.state._tmpFiles[qid] = f ? f.name : null;
+    render();
+  },
+
+  async submitQuest(qid, reward){
+    const d = this.state.data;
+    if(d.questsDone[qid]) return;
+    if(!this.state._tmpFiles[qid]){ this.state.modal={type:'info', text:'แนบไฟล์หรือรูปภาพก่อนส่งงานนะ'}; render(); return; }
+    d.questsDone[qid]=true;
+    d.profile.coins += reward.coins;
+    d.profile.xp += reward.xp;
+    this.recalcLevel();
+    await this.save();
+    this.state.modal={type:'reward', text:`ได้รับ ${reward.coins} เหรียญ และ ${reward.xp} XP!`};
+    render();
+  },
+
+  recalcLevel(){ this.state.data.profile.level = Math.floor(this.state.data.profile.xp/100)+1; },
+
+  async buyEgg(egg){
+    const d = this.state.data;
+    if(d.profile.coins < egg.price){ this.state.modal={type:'info', text:'เหรียญไม่พอนะ ไปทำเควสหรือตีบอสเพิ่มก่อนน้า'}; render(); return; }
+    d.profile.coins -= egg.price;
+    d.inventory.eggs[egg.id] = (d.inventory.eggs[egg.id]||0)+1;
+    await this.save();
+    render();
+  },
+
+  async buyFruit(fruit){
+    const d = this.state.data;
+    if(d.profile.coins < fruit.price){ this.state.modal={type:'info', text:'เหรียญไม่พอนะ'}; render(); return; }
+    d.profile.coins -= fruit.price;
+    d.inventory.fruits[fruit.id] = (d.inventory.fruits[fruit.id]||0)+1;
+    await this.save();
+    render();
+  },
+
+  async buyBox(box){
+    const d = this.state.data;
+    if(d.profile.coins < box.price){ this.state.modal={type:'info', text:'เหรียญไม่พอนะ'}; render(); return; }
+    d.profile.coins -= box.price;
+    let msg = '';
+    if(box.id==='starterPack'){
+      d.inventory.eggs.eggCommon = (d.inventory.eggs.eggCommon||0)+1;
+      const fr = pick(SHOP_FRUITS);
+      d.inventory.fruits[fr.id] = (d.inventory.fruits[fr.id]||0)+1;
+      msg = 'ได้ไข่ Common 1 ใบ + '+fr.name+' 1 ชิ้น';
+    } else if(box.id==='rainbowBox'){
+      const eggId = Math.random()<0.6 ? 'eggCommon':'eggRare';
+      d.inventory.eggs[eggId] = (d.inventory.eggs[eggId]||0)+1;
+      msg = 'ได้ '+(SHOP_EGGS.find(e=>e.id===eggId).name);
+    } else if(box.id==='mysteryBox'){
+      for(let i=0;i<3;i++){ const fr=pick(SHOP_FRUITS); d.inventory.fruits[fr.id]=(d.inventory.fruits[fr.id]||0)+1; }
+      msg = 'ได้ผลไม้สุ่ม 3 ชิ้น';
+    } else if(box.id==='hardcorePack'){
+      d.inventory.eggs.eggEpic = (d.inventory.eggs.eggEpic||0)+1;
+      d.inventory.eggs.eggLegendary = (d.inventory.eggs.eggLegendary||0)+1;
+      msg = 'ได้ไข่ Epic 1 + ไข่ Legendary 1';
+    }
+    await this.save();
+    this.state.modal={type:'reward', text:msg};
+    render();
+  },
+
+  async hatchEgg(eggId){
+    const d = this.state.data;
+    if(!d.inventory.eggs[eggId]) return;
+    const egg = SHOP_EGGS.find(e=>e.id===eggId);
+    d.inventory.eggs[eggId] -= 1;
+    if(d.inventory.eggs[eggId]<=0) delete d.inventory.eggs[eggId];
+    const rarity = weightedRarity(egg.rates);
+    const pet = makePet(rarity);
+    d.pets.push(pet);
+    if(!d.profile.activePetId) d.profile.activePetId = pet.id;
+    await this.save();
+    this.state.modal={type:'hatch', pet};
+    render();
+  },
+
+  async feedFruit(fruitId){
+    const d = this.state.data;
+    if(!d.inventory.fruits[fruitId]) return;
+    const fruit = SHOP_FRUITS.find(f=>f.id===fruitId);
+    const pet = this.activePet();
+    if(!pet) return;
+    d.inventory.fruits[fruitId] -= 1;
+    if(d.inventory.fruits[fruitId]<=0) delete d.inventory.fruits[fruitId];
+    pet.xp += 10;
+    if(pet.xp>=50){ pet.xp -= 50; pet.level += 1; pet[fruit.stat] += 1; }
+    await this.save();
+    render();
+  },
+
+  /* ---------------- boss battle ---------------- */
+  startBattle(){
+    const pet = this.activePet();
+    const playerMax = 30 + pet.def*3;
+    this.state.battle = {
+      bossHp: BOSS.maxHp, bossMax: BOSS.maxHp,
+      playerHp: playerMax, playerMax: playerMax,
+      defending:false, over:false, log:['บอส '+BOSS.name+' ปรากฏตัว!'],
+    };
+    render();
+  },
+
+  async battleAction(action){
+    const b = this.state.battle;
+    if(!b || b.over) return;
+    const pet = this.activePet();
+    const d = this.state.data;
+    if(action==='flee'){
+      b.log.push('คุณหนีออกจากการต่อสู้');
+      b.over=true; render(); return;
+    }
+    if(action==='attack'){
+      const dmg = Math.max(1, pet.atk + rand(-2,2));
+      b.bossHp = Math.max(0, b.bossHp - dmg);
+      b.log.push(`${pet.name} โจมตี! สร้างความเสียหาย ${dmg}`);
+    } else if(action==='defend'){
+      b.defending = true;
+      b.log.push(`${pet.name} ตั้งการ์ดป้องกัน`);
+    }
+    if(b.bossHp<=0){
+      b.over=true; b.log.push('ชนะบอสแล้ว! 🎉');
+      d.profile.coins += 30;
+      d.profile.xp += 30;
+      d.profile.bossKills += 1;
+      this.recalcLevel();
+      await this.save();
+      render(); return;
+    }
+    let bossDmg = rand(BOSS.atk[0], BOSS.atk[1]);
+    bossDmg = Math.max(1, bossDmg - Math.floor(pet.def/3));
+    if(b.defending) bossDmg = Math.ceil(bossDmg/2);
+    b.playerHp = Math.max(0, b.playerHp - bossDmg);
+    b.log.push(`${BOSS.name} โจมตีกลับ! คุณโดน ${bossDmg}`);
+    b.defending = false;
+    if(b.playerHp<=0){
+      b.over=true; b.log.push('คุณพ่ายแพ้... ลองใหม่อีกครั้งนะ');
+    }
+    render();
+  },
+
+  async deleteMyAccount(){
+    await deleteAccount(this.state.username);
+    await clearSession();
+    location.reload();
+  },
+};
+
+/* ================= RENDER ================= */
+function statbar(label, value, max, color){
+  const pct = Math.min(100, Math.round((value/max)*100));
+  return `<div class="statbar-row">
+    <div class="statbar-label"><span>${label}</span><span>${value}${max?('/'+max):''}</span></div>
+    <div class="statbar-track"><div class="statbar-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+function creatureHtml(rarity, size){
+  const color = RARITY[rarity] ? RARITY[rarity].color : '#9CA3AF';
+  return `<div class="creature ${size==='lg'?'lg':''}" style="background:${color}">
+    <div class="face"><div class="eye"></div><div class="eye"></div></div>
+  </div>`;
+}
+
+function topbar(){
+  const p = App.state.data.profile;
+  const v = App.state.view;
+  const nav = [
+    ['menu','เมนู'],['quests','เควส'],['shop','ร้านค้า'],
+    ['inventory','คลัง'],['pet','คู่หู'],['profile','โปรไฟล์'],['settings','ตั้งค่า'],
+  ];
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">💠</div>
+      <div>
+        <div class="display" style="font-size:18px;">DTEP</div>
+        <div style="font-size:11px;color:var(--text-dim);">${FACTIONS[p.faction]?FACTIONS[p.faction].label:''}</div>
+      </div>
+    </div>
+    <div class="navlinks">
+      ${nav.map(([id,label])=>`<button class="${v===id?'active':''}" onclick="App.goto('${id}')">${label}</button>`).join('')}
+    </div>
+    <div class="stats-chip">
+      <span class="coin">🪙 ${p.coins}</span>
+      <span>⭐ Lv.${p.level}</span>
+    </div>
+  </div>`;
+}
+
+function modalHtml(){
+  const m = App.state.modal;
+  if(!m) return '';
+  if(m.type==='hatch'){
+    return `<div class="modal-backdrop" onclick="App.state.modal=null;render();">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h2 class="display" style="margin-bottom:14px;">ไข่ฟักออกมาแล้ว!</h2>
+        ${creatureHtml(m.pet.rarity,'lg')}
+        <div style="margin-top:14px;font-weight:700;">${m.pet.name}</div>
+        <div class="pill" style="background:${RARITY[m.pet.rarity].color};color:#1B1530;display:inline-block;margin-top:6px;">${RARITY[m.pet.rarity].label}</div>
+        <div style="margin-top:16px;"><button class="btn btn-primary" onclick="App.state.modal=null;render();">เยี่ยม!</button></div>
+      </div>
+    </div>`;
+  }
+  return `<div class="modal-backdrop" onclick="App.state.modal=null;render();">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div style="font-size:36px;margin-bottom:10px;">${m.type==='reward'?'🎉':'💬'}</div>
+      <div style="font-size:15px;">${m.text}</div>
+      <div style="margin-top:18px;"><button class="btn btn-primary" onclick="App.state.modal=null;render();">ตกลง</button></div>
+    </div>
+  </div>`;
+}
+
+function renderLogin(){
+  const mode = App.state.authMode;
+  const err = App.state.authError;
+  const busy = App.state.authBusy;
+  return `<div class="center-screen">
+    <div class="card" style="max-width:380px;width:100%;">
+      <div class="brand-badge">💠</div>
+      <h1 class="display" style="text-align:center;font-size:24px;">DTEP Portfolio</h1>
+      <p style="text-align:center;color:var(--text-dim);font-size:14px;margin-top:6px;">พัฒนาสกิลสายคอมพิวเตอร์ ผ่านเควสและการผจญภัย</p>
+
+      <div class="auth-tabs" style="margin-top:20px;">
+        <button class="${mode==='login'?'active':''}" onclick="App.setAuthMode('login')">เข้าสู่ระบบ</button>
+        <button class="${mode==='signup'?'active':''}" onclick="App.setAuthMode('signup')">สมัครสมาชิก</button>
+      </div>
+
+      <label class="field">ชื่อผู้ใช้</label>
+      <input type="text" id="auth-username" placeholder="ตั้งชื่อผู้เล่นของคุณ" />
+      <label class="field">รหัสผ่าน</label>
+      <input type="password" id="auth-password" placeholder="อย่างน้อย 4 ตัวอักษร" />
+      ${mode==='signup' ? `
+        <label class="field">ยืนยันรหัสผ่าน</label>
+        <input type="password" id="auth-confirm" placeholder="พิมพ์รหัสผ่านอีกครั้ง" />
+      ` : ''}
+
+      <div class="error-text">${err||''}</div>
+
+      ${mode==='login' ? `
+        <button class="btn btn-primary" style="width:100%;" ${busy?'disabled':''} onclick="App.login(document.getElementById('auth-username').value, document.getElementById('auth-password').value)">เข้าสู่ระบบ</button>
+      ` : `
+        <button class="btn btn-primary" style="width:100%;" ${busy?'disabled':''} onclick="App.signup(document.getElementById('auth-username').value, document.getElementById('auth-password').value, document.getElementById('auth-confirm').value)">สร้างบัญชี</button>
+      `}
+    </div>
+  </div>`;
+}
+
+function renderFaction(){
+  return `<div class="center-screen">
+    <div style="max-width:640px;width:100%;">
+      <h1 class="display" style="text-align:center;font-size:26px;">เลือกสายที่ใช่สำหรับคุณ</h1>
+      <p style="text-align:center;color:var(--text-dim);margin:8px 0 24px;">เลือกได้ทีหลังในหน้าตั้งค่า</p>
+      <div class="grid grid-2">
+        ${Object.entries(FACTIONS).map(([id,f])=>`
+          <div class="faction-tile" style="--accent:${f.color}" onclick="App.chooseFaction('${id}')">
+            <span class="emoji">${f.emoji}</span>
+            <div class="display" style="font-size:19px;">${f.label}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMenu(){
+  const p = App.state.data.profile;
+  const pet = App.activePet();
+  return `
+  ${topbar()}
+  <main>
+    <h1 class="display section-title">สวัสดี ${p.username} 👋</h1>
+    <p class="section-sub">สาย: ${FACTIONS[p.faction].label} • เดินหน้าฝึกสกิลต่อกันเถอะ</p>
+    <div class="grid grid-2" style="margin-bottom:22px;">
+      <div class="card" style="text-align:center;">
+        <div class="display" style="font-size:18px;margin-bottom:10px;">⚔️ ${BOSS.name}</div>
+        <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">ตีบอสเพื่อรับเหรียญและ XP</p>
+        <button class="btn btn-primary" onclick="App.goto('boss')">ไปตีบอส</button>
+      </div>
+      <div class="card" style="display:flex;gap:16px;align-items:center;">
+        ${pet ? creatureHtml(pet.rarity,'') : ''}
+        <div>
+          <div style="font-weight:700;">${pet?pet.name:'ยังไม่มีคู่หู'}</div>
+          <div style="font-size:12px;color:var(--text-dim);">${pet?RARITY[pet.rarity].label+' • Lv.'+pet.level:''}</div>
+          <button class="btn btn-ghost" style="margin-top:10px;padding:8px 16px;font-size:13px;" onclick="App.goto('pet')">ดูสถานะคู่หู</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-4">
+      <div class="card" style="text-align:center;cursor:pointer;" onclick="App.goto('quests')"><div style="font-size:30px;">📜</div><div style="margin-top:8px;font-weight:700;">เควส</div></div>
+      <div class="card" style="text-align:center;cursor:pointer;" onclick="App.goto('shop')"><div style="font-size:30px;">🛒</div><div style="margin-top:8px;font-weight:700;">ร้านค้า</div></div>
+      <div class="card" style="text-align:center;cursor:pointer;" onclick="App.goto('inventory')"><div style="font-size:30px;">🎒</div><div style="margin-top:8px;font-weight:700;">คลัง</div></div>
+      <div class="card" style="text-align:center;cursor:pointer;" onclick="App.goto('profile')"><div style="font-size:30px;">🧑‍🚀</div><div style="margin-top:8px;font-weight:700;">โปรไฟล์</div></div>
+    </div>
+  </main>`;
+}
+
+function renderQuests(){
+  const p = App.state.data.profile;
+  const list = QUESTS[p.faction] || [];
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">เควสสาย ${FACTIONS[p.faction].label}</h1>
+    <p class="section-sub">อัพโหลดรูปภาพหรือไฟล์งาน แล้วรับรางวัลได้ทันที</p>
+    <div class="grid grid-2">
+      ${list.map(q=>{
+        const done = App.state.data.questsDone[q.id];
+        const fname = App.state._tmpFiles[q.id];
+        return `<div class="quest-card ${done?'done':''}" style="--accent:${FACTIONS[p.faction].color}">
+          <div class="quest-title">${q.title}</div>
+          <div class="quest-desc">${q.desc}</div>
+          <div style="font-size:13px;color:var(--gold);font-weight:700;">รางวัล: ${q.reward.coins} เหรียญ + ${q.reward.xp} XP</div>
+          ${done ? `<div class="pill" style="background:var(--mint);color:#04231F;align-self:flex-start;">✔ เสร็จแล้ว</div>` : `
+            <div class="file-row">
+              <input type="file" accept="image/*" onchange="App.handleFile('${q.id}', event)" />
+              ${fname?`<span style="font-size:12px;color:var(--text-dim);">${fname}</span>`:''}
+            </div>
+            <button class="btn btn-primary" onclick='App.submitQuest("${q.id}", ${JSON.stringify(q.reward)})'>ส่งเควสนี้</button>
+          `}
+        </div>`;
+      }).join('')}
+    </div>
+  </main>`;
+}
+
+function renderShop(){
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">ร้านค้า</h1>
+    <p class="section-sub">ใช้เหรียญที่ได้จากเควสและการตีบอส (ไม่รับซื้อด้วยเงินจริง)</p>
+
+    <h3 class="display" style="font-size:18px;margin:18px 0 12px;">ไข่คู่หู</h3>
+    <div class="grid grid-4">
+      ${SHOP_EGGS.map(e=>`<div class="shop-item">
+        <div class="shop-emoji">${e.emoji}</div>
+        <div class="shop-name">${e.name}</div>
+        <div class="shop-rate">C ${e.rates.common}% • R ${e.rates.rare}% • E ${e.rates.epic}% • L ${e.rates.legendary}%</div>
+        <button class="btn btn-primary" style="width:100%;" onclick='App.buyEgg(${JSON.stringify(e)})'>🪙 ${e.price}</button>
+      </div>`).join('')}
+    </div>
+
+    <h3 class="display" style="font-size:18px;margin:24px 0 12px;">ผลไม้อัพเวล</h3>
+    <div class="grid grid-4">
+      ${SHOP_FRUITS.map(f=>`<div class="shop-item">
+        <div class="shop-emoji">${f.emoji}</div>
+        <div class="shop-name">${f.name}</div>
+        <div class="shop-rate">เพิ่ม ${f.stat.toUpperCase()} ให้คู่หู</div>
+        <button class="btn btn-primary" style="width:100%;" onclick='App.buyFruit(${JSON.stringify(f)})'>🪙 ${f.price}</button>
+      </div>`).join('')}
+    </div>
+
+    <h3 class="display" style="font-size:18px;margin:24px 0 12px;">กล่องพิเศษ</h3>
+    <div class="grid grid-4">
+      ${SHOP_BOXES.map(b=>`<div class="shop-item">
+        <div class="shop-emoji">${b.emoji}</div>
+        <div class="shop-name">${b.name}</div>
+        <div class="shop-rate">${b.desc}</div>
+        <button class="btn btn-primary" style="width:100%;" onclick='App.buyBox(${JSON.stringify(b)})'>🪙 ${b.price}</button>
+      </div>`).join('')}
+    </div>
+  </main>`;
+}
+
+function renderInventory(){
+  const inv = App.state.data.inventory;
+  const eggEntries = Object.entries(inv.eggs||{}).filter(([,n])=>n>0);
+  const fruitEntries = Object.entries(inv.fruits||{}).filter(([,n])=>n>0);
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">คลังไอเทม</h1>
+    <p class="section-sub">เก็บไข่และผลไม้ที่ซื้อมาจากร้านค้า</p>
+
+    <h3 class="display" style="font-size:18px;margin:14px 0;">ไข่ (แตะเพื่อฟัก)</h3>
+    ${eggEntries.length===0?`<div class="empty-note">ยังไม่มีไข่ในคลัง ลองไปร้านค้าดูสิ</div>`:`
+    <div class="grid grid-4">
+      ${eggEntries.map(([id,n])=>{
+        const egg = SHOP_EGGS.find(e=>e.id===id);
+        return `<div class="shop-item" style="cursor:pointer;" onclick="App.hatchEgg('${id}')">
+          <div class="shop-emoji">${egg.emoji}</div>
+          <div class="shop-name">${egg.name}</div>
+          <div class="pill" style="background:var(--panel-lighter);">x${n}</div>
+        </div>`;
+      }).join('')}
+    </div>`}
+
+    <h3 class="display" style="font-size:18px;margin:24px 0 14px;">ผลไม้ (แตะเพื่อป้อนคู่หูที่เลือกอยู่)</h3>
+    ${fruitEntries.length===0?`<div class="empty-note">ยังไม่มีผลไม้ในคลัง</div>`:`
+    <div class="grid grid-4">
+      ${fruitEntries.map(([id,n])=>{
+        const fruit = SHOP_FRUITS.find(f=>f.id===id);
+        return `<div class="shop-item" style="cursor:pointer;" onclick="App.feedFruit('${id}')">
+          <div class="shop-emoji">${fruit.emoji}</div>
+          <div class="shop-name">${fruit.name}</div>
+          <div class="pill" style="background:var(--panel-lighter);">x${n}</div>
+        </div>`;
+      }).join('')}
+    </div>`}
+  </main>`;
+}
+
+function renderPet(){
+  const pets = App.state.data.pets;
+  const active = App.activePet();
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">สถานะคู่หู</h1>
+    <p class="section-sub">คู่หูใช้ต่อสู้กับบอส ยิ่งเก่งยิ่งช่วยได้เยอะ</p>
+    ${!active ? `<div class="empty-note">ยังไม่มีคู่หู ลองไปฟักไข่ในคลังดูสิ</div>` : `
+    <div class="card" style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;">
+      ${creatureHtml(active.rarity,'lg')}
+      <div style="flex:1;min-width:220px;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="text" id="pet-name-input" value="${active.name}" style="max-width:200px;" />
+          <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="App.renamePet('${active.id}', document.getElementById('pet-name-input').value)">บันทึกชื่อ</button>
+        </div>
+        <div class="pill" style="background:${RARITY[active.rarity].color};color:#1B1530;display:inline-block;margin:10px 0;">${RARITY[active.rarity].label} • Lv.${active.level}</div>
+        ${statbar('XP', active.xp, 50, 'var(--gold)')}
+        ${statbar('พลังโจมตี', active.atk, 25, 'var(--coral)')}
+        ${statbar('ป้องกัน', active.def, 25, 'var(--mint)')}
+        ${statbar('ความเร็ว', active.spd, 25, 'var(--violet)')}
+      </div>
+    </div>
+    <p style="margin-top:14px;color:var(--text-dim);font-size:13px;">ป้อนผลไม้ให้คู่หูได้จากหน้าคลัง เพื่อเพิ่มค่าพลัง</p>
+    `}
+
+    ${pets.length>1?`
+    <h3 class="display" style="font-size:18px;margin:24px 0 14px;">คู่หูทั้งหมด (แตะเพื่อสลับตัวหลัก)</h3>
+    <div class="grid grid-4">
+      ${pets.map(p=>`<div class="shop-item" style="cursor:pointer; ${p.id===active.id?'border-color:var(--gold);':''}" onclick="App.setActivePet('${p.id}')">
+        ${creatureHtml(p.rarity,'')}
+        <div class="shop-name">${p.name}</div>
+        <div class="shop-rate">${RARITY[p.rarity].label} • Lv.${p.level}</div>
+      </div>`).join('')}
+    </div>`:''}
+  </main>`;
+}
+
+function renderProfile(){
+  const p = App.state.data.profile;
+  const pets = App.state.data.pets;
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">โปรไฟล์</h1>
+    <div class="profile-head">
+      <div class="creature lg" style="background:var(--panel-lighter);"><div class="face"><div class="eye"></div><div class="eye"></div></div></div>
+      <div>
+        <h2 class="display" style="font-size:22px;">${p.username}</h2>
+        <p style="color:var(--text-dim);margin-top:4px;">${FACTIONS[p.faction].label}</p>
+        <div style="display:flex;gap:18px;margin-top:10px;font-size:14px;">
+          <span>⭐ Level ${p.level}</span>
+          <span class="coin">🪙 ${p.coins}</span>
+          <span>⚔️ ชนะบอส ${p.bossKills} ครั้ง</span>
+        </div>
+      </div>
+    </div>
+    ${statbar('XP รวม', p.xp % 100, 100, 'var(--gold)')}
+
+    <h3 class="display" style="font-size:18px;margin:26px 0 14px;">คอลเลคชั่นคู่หู (${pets.length})</h3>
+    <div class="collection-grid">
+      ${pets.map(pt=>`<div class="collection-item">
+        ${creatureHtml(pt.rarity,'')}
+        <div>${pt.name}</div>
+      </div>`).join('')}
+    </div>
+  </main>`;
+}
+
+function renderBoss(){
+  const b = App.state.battle;
+  const pet = App.activePet();
+  if(!pet){
+    return `${topbar()}<main><div class="empty-note">คุณต้องมีคู่หูก่อนถึงจะตีบอสได้ ลองไปฟักไข่ดูสิ</div></main>`;
+  }
+  if(!b){
+    return `${topbar()}
+    <main>
+      <div class="boss-stage">
+        <h1 class="display" style="font-size:24px;">⚔️ ${BOSS.name}</h1>
+        <p style="color:var(--text-dim);margin:10px 0 20px;">ใช้คู่หู ${pet.name} (${RARITY[pet.rarity].label}) เข้าต่อสู้</p>
+        <div style="font-size:70px;">👹</div>
+        <button class="btn btn-primary" style="margin-top:20px;" onclick="App.startBattle()">เริ่มต่อสู้</button>
+      </div>
+    </main>`;
+  }
+  return `${topbar()}
+  <main>
+    <div class="boss-stage">
+      <h1 class="display" style="font-size:22px;">${BOSS.name}</h1>
+      ${statbar('HP บอส', b.bossHp, b.bossMax, 'var(--coral)')}
+      <div style="font-size:70px;margin:14px 0;">👹</div>
+      ${statbar(pet.name+' HP', b.playerHp, b.playerMax, 'var(--mint)')}
+      <div class="boss-log">${b.log.map(l=>`<div>${l}</div>`).join('')}</div>
+      ${b.over ? `
+        <div class="boss-actions">
+          <button class="btn btn-primary" onclick="App.goto('boss')">กลับสู่เมนูบอส</button>
+        </div>
+      `:`
+        <div class="boss-actions">
+          <button class="btn btn-primary" onclick="App.battleAction('attack')">โจมตี</button>
+          <button class="btn btn-ghost" onclick="App.battleAction('defend')">ป้องกัน</button>
+          <button class="btn btn-danger" onclick="App.battleAction('flee')">หนี</button>
+        </div>
+      `}
+    </div>
+  </main>`;
+}
+
+function renderSettings(){
+  const p = App.state.data.profile;
+  return `${topbar()}
+  <main>
+    <h1 class="display section-title">ตั้งค่า</h1>
+    <div class="card" style="max-width:420px;">
+      <label class="field">ชื่อผู้ใช้ (ใช้ล็อกอิน)</label>
+      <input type="text" value="${p.username}" disabled />
+      <label class="field">สาย</label>
+      <div class="grid grid-2" style="margin-top:8px;">
+        ${Object.entries(FACTIONS).map(([id,f])=>`
+          <button class="btn ${p.faction===id?'btn-primary':'btn-ghost'}" onclick="App.chooseFactionOnly('${id}')">${f.emoji} ${f.label}</button>
+        `).join('')}
+      </div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:26px;" onclick="App.logout()">ออกจากระบบ</button>
+      <button class="btn btn-danger" style="width:100%;margin-top:12px;" onclick="if(confirm('ลบบัญชีนี้และข้อมูลทั้งหมด แน่ใจนะ?')) App.deleteMyAccount();">ลบบัญชีนี้ทั้งหมด</button>
+    </div>
+  </main>`;
+}
+
+function render(){
+  const root = document.getElementById('root');
+  const v = App.state.view;
+  let html = '';
+  if(v==='loading') html = `<div class="center-screen">กำลังโหลด...</div>`;
+  else if(v==='login') html = renderLogin();
+  else if(v==='faction') html = renderFaction();
+  else if(v==='menu') html = renderMenu();
+  else if(v==='quests') html = renderQuests();
+  else if(v==='shop') html = renderShop();
+  else if(v==='inventory') html = renderInventory();
+  else if(v==='pet') html = renderPet();
+  else if(v==='profile') html = renderProfile();
+  else if(v==='boss') html = renderBoss();
+  else if(v==='settings') html = renderSettings();
+  root.innerHTML = html + modalHtml();
+}
+
+App.init();
+</script>
+</body>
+</html>
