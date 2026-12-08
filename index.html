@@ -257,25 +257,38 @@ const QUESTS = {
   ],
 };
 
-const SHOP_EGGS = [
+const DEF_EGGS = [
   {id:'eggCommon',    name:'ไข่ Common',    emoji:'🥚', price:5,  rates:{common:70,rare:25,epic:4,legendary:1}},
   {id:'eggRare',      name:'ไข่ Rare',      emoji:'🥚', price:10, rates:{common:30,rare:50,epic:15,legendary:5}},
   {id:'eggEpic',      name:'ไข่ Epic',      emoji:'🥚', price:20, rates:{common:10,rare:30,epic:45,legendary:15}},
   {id:'eggLegendary', name:'ไข่ Legendary', emoji:'🥚', price:30, rates:{common:5,rare:15,epic:40,legendary:40}},
 ];
-const SHOP_FRUITS = [
+const DEF_FRUITS = [
   {id:'tomato', name:'มะเขือเทศพลัง', emoji:'🍅', price:3, stat:'atk'},
   {id:'banana', name:'กล้วยไหว',      emoji:'🍌', price:2, stat:'spd'},
   {id:'apple',  name:'แอปเปิ้ลทอง',   emoji:'🍎', price:3, stat:'def'},
 ];
-const SHOP_BOXES = [
+const DEF_BOXES = [
   {id:'starterPack', name:'แพ็คเริ่มต้น', emoji:'📦', price:5,  desc:'ไข่ Common 1 ใบ + ผลไม้สุ่ม 1 ชิ้น'},
   {id:'rainbowBox',  name:'กล่องรุ้งใจโดม', emoji:'🌈', price:5, desc:'สุ่มไข่ Common หรือ Rare 1 ใบ'},
   {id:'mysteryBox',  name:'กล่องสุ่มผ้าโบว์', emoji:'🎁', price:5, desc:'ผลไม้สุ่ม 3 ชิ้น'},
   {id:'hardcorePack',name:'แพ็คสุดโหด',   emoji:'🔥', price:50, desc:'ไข่ Epic 1 + ไข่ Legendary 1'},
 ];
 
-const BOSS = {name:'ราชันหมึกดำ', maxHp:100, atk:[6,11]};
+const DEF_TIERS = {
+ common:{label:'Common',color:'#9CA3AF',name:'ราชันหมึกดำ',emoji:'👹',hp:100,atkMin:6,atkMax:11,coins:30,xp:30,w:50},
+ rare:{label:'Rare',color:'#5EA6FF',name:'อสูรเงาม่วง',emoji:'👺',hp:250,atkMin:10,atkMax:18,coins:60,xp:60,w:25},
+ legendary:{label:'Legendary',color:'#FFC145',name:'มังกรเพลิงทอง',emoji:'🐲',hp:600,atkMin:16,atkMax:28,coins:120,xp:120,w:12},
+ mythic:{label:'Mythic',color:'#B072FF',name:'จอมมารแห่งหมอก',emoji:'😈',hp:1500,atkMin:26,atkMax:42,coins:250,xp:250,w:7},
+ exotic:{label:'Exotic',color:'#FF6B6A',name:'เทพแห่งความว่างเปล่า',emoji:'👁️',hp:4000,atkMin:40,atkMax:65,coins:600,xp:600,w:4},
+ secret:{label:'Secret',color:'#4FD8C4',name:'???',emoji:'🌀',hp:10000,atkMin:60,atkMax:100,coins:1500,xp:1500,w:2},
+};
+const CFG = {eggs:DEF_EGGS, fruits:DEF_FRUITS, boxes:DEF_BOXES, tiers:DEF_TIERS, respawn:5};
+async function gGet(k){ try{ const r=await window.storage.get(k,true); return r?JSON.parse(r.value):null; }catch(e){ return null; } }
+async function gSet(k,v){ try{ await window.storage.set(k,JSON.stringify(v),true); return true; }catch(e){ return false; } }
+function bossInfo(){ const b=App.state.boss||{tier:'common',at:0}; const t=CFG.tiers[b.tier]||CFG.tiers.common; return Object.assign({},t,{key:b.tier,at:b.at||0}); }
+function pickNextTier(){ const e=Object.entries(CFG.tiers); let r=Math.random()*(e.reduce((a,[,t])=>a+(+t.w||0),0)||1); for(const [k,t] of e){ r-=(+t.w||0); if(r<=0) return k; } return 'common'; }
+function tierPill(b){ return `<span class="pill" style="background:${b.color};color:#1B1530">${b.label}</span>`; }
 
 /* ---------------- storage helpers ---------------- */
 // storage keys can't contain spaces, slashes, or quotes — encode the username to be safe
@@ -310,7 +323,7 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function uid(){ return 'p'+Date.now()+Math.floor(Math.random()*1000); }
 
 function weightedRarity(rates){
-  const roll = Math.random()*100;
+  const tot=Object.values(rates).reduce((a,b)=>a+(+b||0),0)||100; const roll = Math.random()*tot;
   let acc=0;
   for(const [rarity,pct] of Object.entries(rates)){
     acc+=pct;
@@ -349,6 +362,8 @@ const App = {
   },
 
   async init(){
+    const _c=await gGet('config'); if(_c) Object.assign(CFG,_c);
+    this.state.boss=(await gGet('bossState'))||{tier:'common',at:0,next:null};
     // default account: created automatically if it doesn't exist yet (never overwrites existing progress)
     if(!(await getAccount('ken'))){
       await saveAccount('ken', freshAccountData('ken', '1234'));
@@ -417,7 +432,9 @@ const App = {
     render();
   },
 
-  goto(view){ this.state.view=view; this.state.modal=null; render(); },
+  goto(view){ this.state.view=view; this.state.modal=null; render();
+    if(view==='boss') gGet('bossState').then(b=>{ if(b){ this.state.boss=b; render(); } });
+    if(view==='admin') this.loadPlayers(); },
 
   activePet(){ return this.state.data.pets.find(p=>p.id===this.state.data.profile.activePetId) || this.state.data.pets[0]; },
 
@@ -495,15 +512,15 @@ const App = {
     let msg = '';
     if(box.id==='starterPack'){
       d.inventory.eggs.eggCommon = (d.inventory.eggs.eggCommon||0)+1;
-      const fr = pick(SHOP_FRUITS);
+      const fr = pick(CFG.fruits);
       d.inventory.fruits[fr.id] = (d.inventory.fruits[fr.id]||0)+1;
       msg = 'ได้ไข่ Common 1 ใบ + '+fr.name+' 1 ชิ้น';
     } else if(box.id==='rainbowBox'){
       const eggId = Math.random()<0.6 ? 'eggCommon':'eggRare';
       d.inventory.eggs[eggId] = (d.inventory.eggs[eggId]||0)+1;
-      msg = 'ได้ '+(SHOP_EGGS.find(e=>e.id===eggId).name);
+      msg = 'ได้ '+(CFG.eggs.find(e=>e.id===eggId).name);
     } else if(box.id==='mysteryBox'){
-      for(let i=0;i<3;i++){ const fr=pick(SHOP_FRUITS); d.inventory.fruits[fr.id]=(d.inventory.fruits[fr.id]||0)+1; }
+      for(let i=0;i<3;i++){ const fr=pick(CFG.fruits); d.inventory.fruits[fr.id]=(d.inventory.fruits[fr.id]||0)+1; }
       msg = 'ได้ผลไม้สุ่ม 3 ชิ้น';
     } else if(box.id==='hardcorePack'){
       d.inventory.eggs.eggEpic = (d.inventory.eggs.eggEpic||0)+1;
@@ -518,7 +535,7 @@ const App = {
   async hatchEgg(eggId){
     const d = this.state.data;
     if(!d.inventory.eggs[eggId]) return;
-    const egg = SHOP_EGGS.find(e=>e.id===eggId);
+    const egg = CFG.eggs.find(e=>e.id===eggId);
     d.inventory.eggs[eggId] -= 1;
     if(d.inventory.eggs[eggId]<=0) delete d.inventory.eggs[eggId];
     const rarity = weightedRarity(egg.rates);
@@ -533,65 +550,92 @@ const App = {
   async feedFruit(fruitId){
     const d = this.state.data;
     if(!d.inventory.fruits[fruitId]) return;
-    const fruit = SHOP_FRUITS.find(f=>f.id===fruitId);
+    const fruit = CFG.fruits.find(f=>f.id===fruitId);
     const pet = this.activePet();
     if(!pet) return;
     d.inventory.fruits[fruitId] -= 1;
     if(d.inventory.fruits[fruitId]<=0) delete d.inventory.fruits[fruitId];
-    pet.xp += 10;
-    if(pet.xp>=50){ pet.xp -= 50; pet.level += 1; pet[fruit.stat] += 1; }
+    pet.xp += (fruit.xp||10);
+    if(pet.xp>=50){ pet.xp -= 50; pet.level += 1; pet[fruit.stat] += (fruit.gain||1); }
     await this.save();
     render();
   },
 
   /* ---------------- boss battle ---------------- */
   startBattle(){
-    const pet = this.activePet();
-    const playerMax = 30 + pet.def*3;
-    this.state.battle = {
-      bossHp: BOSS.maxHp, bossMax: BOSS.maxHp,
-      playerHp: playerMax, playerMax: playerMax,
-      defending:false, over:false, log:['บอส '+BOSS.name+' ปรากฏตัว!'],
-    };
+    const bi=bossInfo(); if(Date.now()<bi.at) return;
+    const pet=this.activePet(), pm=30+pet.def*3;
+    this.state.battle={t:bi,bossHp:bi.hp,bossMax:bi.hp,playerHp:pm,playerMax:pm,defending:false,over:false,log:['บอส '+bi.name+' ('+bi.label+') ปรากฏตัว!']};
+    render();
+  },
+  leaveBattle(){ this.state.battle=null; render(); },
+  async battleAction(action){
+    const b=this.state.battle; if(!b||b.over) return;
+    const pet=this.activePet(), d=this.state.data;
+    if(action==='flee'){ b.log.push('คุณหนีออกจากการต่อสู้'); b.over=true; render(); return; }
+    if(action==='attack'){
+      const dmg=Math.max(1,pet.atk+rand(-2,2)); b.bossHp=Math.max(0,b.bossHp-dmg);
+      b.log.push(`${pet.name} โจมตี! สร้างความเสียหาย ${dmg}`);
+    } else if(action==='defend'){ b.defending=true; b.log.push(`${pet.name} ตั้งการ์ดป้องกัน`); }
+    if(b.bossHp<=0){
+      b.over=true; b.log.push('ชนะบอสแล้ว! 🎉');
+      d.profile.coins+=b.t.coins; d.profile.xp+=b.t.xp; d.profile.bossKills+=1; this.recalcLevel();
+      const cur=this.state.boss||{}, nk=(cur.next&&CFG.tiers[cur.next])?cur.next:pickNextTier();
+      this.state.boss={tier:nk,at:Date.now()+CFG.respawn*60000,next:null};
+      await gSet('bossState',this.state.boss); await this.save(); render(); return;
+    }
+    let bd=rand(b.t.atkMin,b.t.atkMax); bd=Math.max(1,bd-Math.floor(pet.def/3));
+    if(b.defending) bd=Math.ceil(bd/2);
+    b.playerHp=Math.max(0,b.playerHp-bd); b.log.push(`${b.t.name} โจมตีกลับ! คุณโดน ${bd}`); b.defending=false;
+    if(b.playerHp<=0){ b.over=true; b.log.push('คุณพ่ายแพ้... ลองใหม่อีกครั้งนะ'); }
     render();
   },
 
-  async battleAction(action){
-    const b = this.state.battle;
-    if(!b || b.over) return;
-    const pet = this.activePet();
-    const d = this.state.data;
-    if(action==='flee'){
-      b.log.push('คุณหนีออกจากการต่อสู้');
-      b.over=true; render(); return;
-    }
-    if(action==='attack'){
-      const dmg = Math.max(1, pet.atk + rand(-2,2));
-      b.bossHp = Math.max(0, b.bossHp - dmg);
-      b.log.push(`${pet.name} โจมตี! สร้างความเสียหาย ${dmg}`);
-    } else if(action==='defend'){
-      b.defending = true;
-      b.log.push(`${pet.name} ตั้งการ์ดป้องกัน`);
-    }
-    if(b.bossHp<=0){
-      b.over=true; b.log.push('ชนะบอสแล้ว! 🎉');
-      d.profile.coins += 30;
-      d.profile.xp += 30;
-      d.profile.bossKills += 1;
-      this.recalcLevel();
-      await this.save();
-      render(); return;
-    }
-    let bossDmg = rand(BOSS.atk[0], BOSS.atk[1]);
-    bossDmg = Math.max(1, bossDmg - Math.floor(pet.def/3));
-    if(b.defending) bossDmg = Math.ceil(bossDmg/2);
-    b.playerHp = Math.max(0, b.playerHp - bossDmg);
-    b.log.push(`${BOSS.name} โจมตีกลับ! คุณโดน ${bossDmg}`);
-    b.defending = false;
-    if(b.playerHp<=0){
-      b.over=true; b.log.push('คุณพ่ายแพ้... ลองใหม่อีกครั้งนะ');
-    }
+  /* ---------------- admin ---------------- */
+  isAdmin(){ return this.state.username==='ken'; },
+  async loadPlayers(){
+    let ks=[]; try{ const r=await window.storage.list('account_',true); ks=(r&&r.keys)||[]; }catch(e){}
+    const out=[]; for(const k0 of ks){ const k=typeof k0==='string'?k0:k0.key; try{ const r=await window.storage.get(k,true); if(r) out.push({key:k,data:JSON.parse(r.value)}); }catch(e){} }
+    this.state.players=out; render();
+  },
+  note(t){ this.state.modal={type:'reward',text:t}; render(); },
+  async giveCoins(){
+    const i=+document.getElementById('gv-p').value, n=parseInt(document.getElementById('gv-n').value);
+    const p=this.state.players[i]; if(!p||isNaN(n)) return;
+    const me=p.data.profile.username===this.state.username; if(me) p.data=this.state.data;
+    p.data.profile.coins=Math.max(0,p.data.profile.coins+n);
+    await saveAccount(p.data.profile.username,p.data); this.note(`ปรับเหรียญ ${n} ให้ ${p.data.profile.username} แล้ว`);
+  },
+  async resetPw(i){
+    const p=this.state.players[i]; const pw=prompt('ตั้งรหัสผ่านใหม่ให้ '+p.data.profile.username+' (อย่างน้อย 4 ตัว)');
+    if(!pw||pw.length<4) return; p.data.password=pw;
+    if(p.data.profile.username===this.state.username) this.state.data.password=pw;
+    await saveAccount(p.data.profile.username,p.data); this.note('ตั้งรหัสผ่านใหม่แล้ว');
+  },
+  collectShop(){
+    const g=id=>document.getElementById(id), v=id=>g(id).value;
+    CFG.eggs.forEach((e,i)=>{ if(!g('e'+i+'n')) return; e.name=v('e'+i+'n'); e.emoji=v('e'+i+'m'); e.price=+v('e'+i+'p')||0;
+      e.rates={common:+v('e'+i+'c')||0,rare:+v('e'+i+'r')||0,epic:+v('e'+i+'e')||0,legendary:+v('e'+i+'l')||0}; });
+    CFG.fruits.forEach((f,i)=>{ if(!g('f'+i+'n')) return; f.name=v('f'+i+'n'); f.emoji=v('f'+i+'m'); f.price=+v('f'+i+'p')||0;
+      f.stat=['atk','def','spd'].includes(v('f'+i+'s'))?v('f'+i+'s'):'atk'; f.xp=+v('f'+i+'x')||10; f.gain=+v('f'+i+'g')||1; });
+    CFG.boxes.forEach((x,i)=>{ if(!g('b'+i+'n')) return; x.name=v('b'+i+'n'); x.emoji=v('b'+i+'m'); x.price=+v('b'+i+'p')||0; });
+  },
+  async saveShop(){ this.collectShop(); await gSet('config',CFG); this.note('บันทึกร้านค้าแล้ว'); },
+  addItem(t){
+    this.collectShop();
+    if(t==='egg') CFG.eggs.push({id:'egg'+Date.now(),name:'ไข่ใหม่',emoji:'🥚',price:10,rates:{common:50,rare:30,epic:15,legendary:5}});
+    else CFG.fruits.push({id:'fr'+Date.now(),name:'ผลไม้ใหม่',emoji:'🍇',price:3,stat:'atk',xp:10,gain:1});
     render();
+  },
+  async saveBoss(){
+    const v=id=>document.getElementById(id).value;
+    for(const [k,t] of Object.entries(CFG.tiers)){ t.name=v(`t_${k}_name`); t.emoji=v(`t_${k}_emoji`); for(const f of ['hp','atkMin','atkMax','coins','xp','w']) t[f]=+v(`t_${k}_${f}`)||0; }
+    CFG.respawn=Math.max(0,+v('rsp')||0); await gSet('config',CFG); this.note('บันทึกบอสแล้ว');
+  },
+  async setNext(now){
+    const k=document.getElementById('nt').value, s=this.state.boss||{tier:'common',at:0};
+    if(now){ s.tier=k; s.at=0; s.next=null; } else s.next=k;
+    this.state.boss=s; await gSet('bossState',s); this.note(now?'เกิดบอสทันทีแล้ว':'ตั้งบอสตัวถัดไปแล้ว');
   },
 
   async deleteMyAccount(){
@@ -623,7 +667,7 @@ function topbar(){
   const nav = [
     ['menu','เมนู'],['quests','เควส'],['shop','ร้านค้า'],
     ['inventory','คลัง'],['pet','คู่หู'],['profile','โปรไฟล์'],['settings','ตั้งค่า'],
-  ];
+  ].concat(App.isAdmin()?[['admin','⚙️ แอดมิน']]:[]);
   return `
   <div class="topbar">
     <div class="brand">
@@ -728,7 +772,7 @@ function renderMenu(){
     <p class="section-sub">สาย: ${FACTIONS[p.faction].label} • เดินหน้าฝึกสกิลต่อกันเถอะ</p>
     <div class="grid grid-2" style="margin-bottom:22px;">
       <div class="card" style="text-align:center;">
-        <div class="display" style="font-size:18px;margin-bottom:10px;">⚔️ ${BOSS.name}</div>
+        <div class="display" style="font-size:18px;margin-bottom:10px;">${bossInfo().emoji} ${bossInfo().name} ${tierPill(bossInfo())}</div>
         <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">ตีบอสเพื่อรับเหรียญและ XP</p>
         <button class="btn btn-primary" onclick="App.goto('boss')">ไปตีบอส</button>
       </div>
@@ -786,7 +830,7 @@ function renderShop(){
 
     <h3 class="display" style="font-size:18px;margin:18px 0 12px;">ไข่คู่หู</h3>
     <div class="grid grid-4">
-      ${SHOP_EGGS.map(e=>`<div class="shop-item">
+      ${CFG.eggs.map(e=>`<div class="shop-item">
         <div class="shop-emoji">${e.emoji}</div>
         <div class="shop-name">${e.name}</div>
         <div class="shop-rate">C ${e.rates.common}% • R ${e.rates.rare}% • E ${e.rates.epic}% • L ${e.rates.legendary}%</div>
@@ -796,7 +840,7 @@ function renderShop(){
 
     <h3 class="display" style="font-size:18px;margin:24px 0 12px;">ผลไม้อัพเวล</h3>
     <div class="grid grid-4">
-      ${SHOP_FRUITS.map(f=>`<div class="shop-item">
+      ${CFG.fruits.map(f=>`<div class="shop-item">
         <div class="shop-emoji">${f.emoji}</div>
         <div class="shop-name">${f.name}</div>
         <div class="shop-rate">เพิ่ม ${f.stat.toUpperCase()} ให้คู่หู</div>
@@ -806,7 +850,7 @@ function renderShop(){
 
     <h3 class="display" style="font-size:18px;margin:24px 0 12px;">กล่องพิเศษ</h3>
     <div class="grid grid-4">
-      ${SHOP_BOXES.map(b=>`<div class="shop-item">
+      ${CFG.boxes.map(b=>`<div class="shop-item">
         <div class="shop-emoji">${b.emoji}</div>
         <div class="shop-name">${b.name}</div>
         <div class="shop-rate">${b.desc}</div>
@@ -818,8 +862,8 @@ function renderShop(){
 
 function renderInventory(){
   const inv = App.state.data.inventory;
-  const eggEntries = Object.entries(inv.eggs||{}).filter(([,n])=>n>0);
-  const fruitEntries = Object.entries(inv.fruits||{}).filter(([,n])=>n>0);
+  const eggEntries = Object.entries(inv.eggs||{}).filter(([id,n])=>n>0&&CFG.eggs.find(e=>e.id===id));
+  const fruitEntries = Object.entries(inv.fruits||{}).filter(([id,n])=>n>0&&CFG.fruits.find(f=>f.id===id));
   return `${topbar()}
   <main>
     <h1 class="display section-title">คลังไอเทม</h1>
@@ -829,7 +873,7 @@ function renderInventory(){
     ${eggEntries.length===0?`<div class="empty-note">ยังไม่มีไข่ในคลัง ลองไปร้านค้าดูสิ</div>`:`
     <div class="grid grid-4">
       ${eggEntries.map(([id,n])=>{
-        const egg = SHOP_EGGS.find(e=>e.id===id);
+        const egg = CFG.eggs.find(e=>e.id===id);
         return `<div class="shop-item" style="cursor:pointer;" onclick="App.hatchEgg('${id}')">
           <div class="shop-emoji">${egg.emoji}</div>
           <div class="shop-name">${egg.name}</div>
@@ -842,7 +886,7 @@ function renderInventory(){
     ${fruitEntries.length===0?`<div class="empty-note">ยังไม่มีผลไม้ในคลัง</div>`:`
     <div class="grid grid-4">
       ${fruitEntries.map(([id,n])=>{
-        const fruit = SHOP_FRUITS.find(f=>f.id===id);
+        const fruit = CFG.fruits.find(f=>f.id===id);
         return `<div class="shop-item" style="cursor:pointer;" onclick="App.feedFruit('${id}')">
           <div class="shop-emoji">${fruit.emoji}</div>
           <div class="shop-name">${fruit.name}</div>
@@ -921,43 +965,64 @@ function renderProfile(){
 }
 
 function renderBoss(){
-  const b = App.state.battle;
-  const pet = App.activePet();
-  if(!pet){
-    return `${topbar()}<main><div class="empty-note">คุณต้องมีคู่หูก่อนถึงจะตีบอสได้ ลองไปฟักไข่ดูสิ</div></main>`;
-  }
+  const b=App.state.battle, pet=App.activePet(), bi=bossInfo();
+  if(!pet) return `${topbar()}<main><div class="empty-note">คุณต้องมีคู่หูก่อนถึงจะตีบอสได้ ลองไปฟักไข่ดูสิ</div></main>`;
   if(!b){
-    return `${topbar()}
-    <main>
-      <div class="boss-stage">
-        <h1 class="display" style="font-size:24px;">⚔️ ${BOSS.name}</h1>
-        <p style="color:var(--text-dim);margin:10px 0 20px;">ใช้คู่หู ${pet.name} (${RARITY[pet.rarity].label}) เข้าต่อสู้</p>
-        <div style="font-size:70px;">👹</div>
-        <button class="btn btn-primary" style="margin-top:20px;" onclick="App.startBattle()">เริ่มต่อสู้</button>
-      </div>
-    </main>`;
+    const w=bi.at-Date.now(), mm=Math.floor(w/60000), ss=String(Math.floor(w/1000)%60).padStart(2,'0');
+    return `${topbar()}<main><div class="boss-stage">
+      <h1 class="display" style="font-size:24px;">${bi.name} ${tierPill(bi)}</h1>
+      <p style="color:var(--text-dim);margin:10px 0 20px;">HP ${bi.hp} • รางวัล 🪙${bi.coins} • ใช้คู่หู ${pet.name} (${RARITY[pet.rarity].label})</p>
+      ${w>0?`<div style="font-size:70px;opacity:.35;">${bi.emoji}</div><p style="margin-top:14px;font-weight:700;">บอสกำลังเกิดใหม่ในอีก ${mm}:${ss}</p>`
+      :`<div style="font-size:70px;">${bi.emoji}</div><button class="btn btn-primary" style="margin-top:20px;" onclick="App.startBattle()">เริ่มต่อสู้</button>`}
+    </div></main>`;
   }
-  return `${topbar()}
-  <main>
-    <div class="boss-stage">
-      <h1 class="display" style="font-size:22px;">${BOSS.name}</h1>
-      ${statbar('HP บอส', b.bossHp, b.bossMax, 'var(--coral)')}
-      <div style="font-size:70px;margin:14px 0;">👹</div>
-      ${statbar(pet.name+' HP', b.playerHp, b.playerMax, 'var(--mint)')}
-      <div class="boss-log">${b.log.map(l=>`<div>${l}</div>`).join('')}</div>
-      ${b.over ? `
-        <div class="boss-actions">
-          <button class="btn btn-primary" onclick="App.goto('boss')">กลับสู่เมนูบอส</button>
-        </div>
-      `:`
-        <div class="boss-actions">
-          <button class="btn btn-primary" onclick="App.battleAction('attack')">โจมตี</button>
-          <button class="btn btn-ghost" onclick="App.battleAction('defend')">ป้องกัน</button>
-          <button class="btn btn-danger" onclick="App.battleAction('flee')">หนี</button>
-        </div>
-      `}
-    </div>
-  </main>`;
+  return `${topbar()}<main><div class="boss-stage">
+    <h1 class="display" style="font-size:22px;">${b.t.name} ${tierPill(b.t)}</h1>
+    ${statbar('HP บอส',b.bossHp,b.bossMax,'var(--coral)')}
+    <div style="font-size:70px;margin:14px 0;">${b.t.emoji}</div>
+    ${statbar(pet.name+' HP',b.playerHp,b.playerMax,'var(--mint)')}
+    <div class="boss-log">${b.log.map(l=>`<div>${l}</div>`).join('')}</div>
+    ${b.over?`<div class="boss-actions"><button class="btn btn-primary" onclick="App.leaveBattle()">กลับสู่เมนูบอส</button></div>`
+    :`<div class="boss-actions"><button class="btn btn-primary" onclick="App.battleAction('attack')">โจมตี</button><button class="btn btn-ghost" onclick="App.battleAction('defend')">ป้องกัน</button><button class="btn btn-danger" onclick="App.battleAction('flee')">หนี</button></div>`}
+  </div></main>`;
+}
+
+function fld(id,v,w){ return `<input type="text" id="${id}" value="${String(v).replace(/"/g,'&quot;')}" style="width:${w||70}px;margin:2px;padding:6px 8px">`; }
+function renderAdmin(){
+  const S=App.state, tab=S.adminTab||'money', P=S.players||[];
+  const tabs=[['money','เสกเงิน'],['players','ผู้เล่น'],['shop','ร้านค้า'],['boss','บอส']];
+  let b='';
+  if(tab==='money'){
+    b=`<div class="card"><label class="field">ผู้เล่น</label><select id="gv-p" style="width:100%;padding:10px;background:var(--ink);color:var(--text);border-radius:10px;margin-top:6px;">${P.map((p,i)=>`<option value="${i}">${p.data.profile.username} (🪙 ${p.data.profile.coins})</option>`).join('')}</select>
+    <label class="field">จำนวนเหรียญ (ติดลบ = หักเหรียญ)</label><input type="text" id="gv-n" value="100"><button class="btn btn-primary" style="margin-top:16px;" onclick="App.giveCoins()">เสกเหรียญ</button></div>`;
+  } else if(tab==='players'){
+    const v=P[S.viewing];
+    b=v?(()=>{ const d=v.data,p=d.profile; return `<div class="card"><button class="btn btn-ghost" onclick="App.state.viewing=null;render()">← กลับ</button>
+      <h2 class="display" style="margin:14px 0 6px;">${p.username}</h2>
+      <p style="color:var(--text-dim);">${FACTIONS[p.faction]?FACTIONS[p.faction].label:'ยังไม่เลือกสาย'} • Lv.${p.level} • 🪙 ${p.coins} • ชนะบอส ${p.bossKills} ครั้ง</p>
+      <div class="collection-grid" style="margin-top:16px;">${d.pets.map(pt=>`<div class="collection-item">${creatureHtml(pt.rarity,'')}<div>${pt.name}</div></div>`).join('')}</div></div>`; })()
+    :`<div class="grid">${P.map((p,i)=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:16px;"><div><b>${p.data.profile.username}</b> <span style="color:var(--text-dim);font-size:13px;">Lv.${p.data.profile.level} • 🪙 ${p.data.profile.coins} • คู่หู ${p.data.pets.length}</span></div><div><button class="btn btn-ghost" style="padding:8px 14px;" onclick="App.state.viewing=${i};render()">ดูโปรไฟล์</button> <button class="btn btn-ghost" style="padding:8px 14px;" onclick="App.resetPw(${i})">รีเซ็ตรหัส</button></div></div>`).join('')||'<div class="empty-note">ยังไม่มีผู้เล่น</div>'}</div>`;
+  } else if(tab==='shop'){
+    b=`<h3 class="display">ไข่ (ชื่อ / อีโมจิ / ราคา / โอกาสออก C R E L %)</h3>`
+    +CFG.eggs.map((e,i)=>`<div>${fld('e'+i+'n',e.name,110)}${fld('e'+i+'m',e.emoji,44)}${fld('e'+i+'p',e.price,50)}${fld('e'+i+'c',e.rates.common,44)}${fld('e'+i+'r',e.rates.rare,44)}${fld('e'+i+'e',e.rates.epic,44)}${fld('e'+i+'l',e.rates.legendary,44)}</div>`).join('')
+    +`<button class="btn btn-ghost" style="margin-top:8px;" onclick="App.addItem('egg')">+ เพิ่มไข่ใหม่</button>
+    <h3 class="display" style="margin-top:20px;">ผลไม้ (ชื่อ / อีโมจิ / ราคา / ค่าที่เพิ่ม atk-def-spd / XP / เพิ่มกี่แต้ม)</h3>`
+    +CFG.fruits.map((f,i)=>`<div>${fld('f'+i+'n',f.name,110)}${fld('f'+i+'m',f.emoji,44)}${fld('f'+i+'p',f.price,50)}${fld('f'+i+'s',f.stat,50)}${fld('f'+i+'x',f.xp||10,44)}${fld('f'+i+'g',f.gain||1,44)}</div>`).join('')
+    +`<button class="btn btn-ghost" style="margin-top:8px;" onclick="App.addItem('fruit')">+ เพิ่มผลไม้ใหม่</button>
+    <h3 class="display" style="margin-top:20px;">กล่อง (ชื่อ / อีโมจิ / ราคา)</h3>`
+    +CFG.boxes.map((x,i)=>`<div>${fld('b'+i+'n',x.name,130)}${fld('b'+i+'m',x.emoji,44)}${fld('b'+i+'p',x.price,50)}</div>`).join('')
+    +`<div style="margin-top:20px;"><button class="btn btn-primary" onclick="App.saveShop()">บันทึกร้านค้า</button></div>`;
+  } else {
+    const cur=bossInfo(), s=S.boss||{};
+    b=`<div class="card">บอสตอนนี้: ${cur.emoji} ${cur.name} ${tierPill(cur)} ${Date.now()<cur.at?'(รอเกิดใหม่)':'(พร้อมสู้)'}${s.next&&CFG.tiers[s.next]?`<br>ตัวถัดไป: ${CFG.tiers[s.next].label}`:''}</div>
+    <div style="margin:14px 0;">เวลาบอสเกิดใหม่หลังตาย (นาที) ${fld('rsp',CFG.respawn,60)}</div>`
+    +Object.entries(CFG.tiers).map(([k,t])=>`<div style="margin:8px 0;"><b style="color:${t.color};display:inline-block;width:80px;">${t.label}</b>${fld('t_'+k+'_name',t.name,120)}${fld('t_'+k+'_emoji',t.emoji,44)} HP${fld('t_'+k+'_hp',t.hp,60)} โจมตี${fld('t_'+k+'_atkMin',t.atkMin,44)}-${fld('t_'+k+'_atkMax',t.atkMax,44)} 🪙${fld('t_'+k+'_coins',t.coins,54)} XP${fld('t_'+k+'_xp',t.xp,54)} โอกาสเกิด${fld('t_'+k+'_w',t.w,44)}</div>`).join('')
+    +`<button class="btn btn-primary" style="margin-top:8px;" onclick="App.saveBoss()">บันทึกบอส</button>
+    <div class="card" style="margin-top:20px;"><label class="field">เลือกระดับบอส</label><select id="nt" style="width:100%;padding:10px;background:var(--ink);color:var(--text);border-radius:10px;margin:6px 0 14px;">${Object.entries(CFG.tiers).map(([k,t])=>`<option value="${k}">${t.label}</option>`).join('')}</select>
+    <button class="btn btn-ghost" onclick="App.setNext(false)">ตั้งเป็นบอสตัวถัดไป</button> <button class="btn btn-danger" onclick="App.setNext(true)">เกิดบอสนี้ทันที</button></div>`;
+  }
+  return `${topbar()}<main><h1 class="display section-title">⚙️ แอดมิน</h1>
+    <div class="navlinks" style="margin-bottom:20px;">${tabs.map(([id,l])=>`<button class="${tab===id?'active':''}" onclick="App.state.adminTab='${id}';render()">${l}</button>`).join('')}</div>${b}</main>`;
 }
 
 function renderSettings(){
@@ -995,9 +1060,11 @@ function render(){
   else if(v==='profile') html = renderProfile();
   else if(v==='boss') html = renderBoss();
   else if(v==='settings') html = renderSettings();
+  else if(v==='admin') html = renderAdmin();
   root.innerHTML = html + modalHtml();
 }
 
+setInterval(()=>{ const S=App.state; if(S.view==='boss'&&!S.battle&&S.boss&&Date.now()<S.boss.at+1000) render(); },1000);
 App.init();
 </script>
 </body>
